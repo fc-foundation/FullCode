@@ -125,7 +125,6 @@ $storageAccountName = "st$Workload$Environment$regionAbbr$StorageAccountInstance
 if ($storageAccountName.Length -gt 24) {
     $storageAccountName = $storageAccountName.Substring(0, 24)
 }
-$stateKey = "$Environment.tfstate"
 $softDeleteRetentionDays = 30
 
 $context = Get-AzContext
@@ -262,7 +261,6 @@ $result = [pscustomobject]@{
     ResourceGroupName  = $rgName
     StorageAccountName = $storageAccountName
     ContainerName      = $ContainerName
-    StateKey           = $stateKey
     SubscriptionId     = $SubscriptionId
 }
 

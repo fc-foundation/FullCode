@@ -30,6 +30,7 @@ jobs:
           - infra/terraform/modules/naming
           - infra/terraform/modules/resource-group
           - infra/terraform/examples/naming-check
+          - infra/terraform/deployment
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +42,9 @@ jobs:
       - name: terraform fmt
         working-directory: ${{ matrix.module }}
         run: terraform fmt -check -recursive
+
+      - name: terraform fmt (deployment configs)
+        run: terraform fmt -check infra/terraform/config
 
       - name: terraform init
         working-directory: ${{ matrix.module }}

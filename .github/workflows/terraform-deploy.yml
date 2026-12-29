@@ -4,8 +4,8 @@ name: Terraform Deploy
 # A target is a config file, infra/terraform/config/<environment>-<region>.tfvars,
 # deployed with the shared root infra/terraform/deployment. Authenticates to
 # Azure with the environment's federated managed identity
-# (docs/specs/003-identity-resource-group) via GitHub OIDC — no client secret.
-# See docs/specs/005-config-driven-deployment.
+# (docs/specs/infra/003-identity-resource-group) via GitHub OIDC — no client secret.
+# See docs/specs/infra/005-config-driven-deployment.
 #
 # Required GitHub Environment variables (Settings > Environments > <env>):
 #   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
@@ -119,7 +119,7 @@ jobs:
         run: terraform validate
 
       # A plan that would destroy or replace a resource with
-      # lifecycle.prevent_destroy (docs/specs/002-terraform-lifecycle-protection)
+      # lifecycle.prevent_destroy (docs/specs/infra/002-terraform-lifecycle-protection)
       # fails here, before anything can be applied.
       - name: terraform plan
         run: terraform plan -input=false -var-file="../config/${TARGET}.tfvars" -out=tfplan.binary

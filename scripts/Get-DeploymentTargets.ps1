@@ -7,7 +7,7 @@
     array of { target, environment, region } objects, which
     .github/workflows/terraform-deploy.yml uses as its job matrix. Fails if a
     file's name doesn't match the environment and region set inside it.
-    See docs/specs/005-config-driven-deployment.
+    See docs/specs/infra/005-config-driven-deployment.
 .PARAMETER Target
     Target to resolve, e.g. "dev-eastus2". Omit to resolve every config file.
 .PARAMETER ConfigDirectory

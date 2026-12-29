@@ -5,7 +5,7 @@
     Bootstraps the Azure Storage remote state backend used by the Terraform
     deploy pipeline, for one environment.
 .DESCRIPTION
-    Manual, human-run script (see docs/specs/004-terraform). For the given
+    Manual, human-run script (see docs/specs/infra/004-terraform). For the given
     environment it creates (or confirms) a dedicated state resource group, a
     storage account in it (TLS 1.2, no public blob access, blob versioning and
     soft delete), a private blob container for state, and a Storage Blob Data

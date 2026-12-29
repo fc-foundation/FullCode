@@ -4,10 +4,10 @@
 
 | Path | Purpose |
 | --- | --- |
-| `modules/naming` | CAF naming convention (`docs/specs/001-infrastructure-naming`). |
-| `modules/resource-group` | Resource group module, with `prevent_destroy` (`docs/specs/002-terraform-lifecycle-protection`). |
+| `modules/naming` | CAF naming convention (`docs/specs/infra/001-infrastructure-naming`). |
+| `modules/resource-group` | Resource group module, with `prevent_destroy` (`docs/specs/infra/002-terraform-lifecycle-protection`). |
 | `examples/naming-check` | Provider-free root used by `.github/workflows/terraform.yml` to test the naming convention. |
-| `config/<environment>-<region>.tfvars` | One config file per deployment target (`docs/specs/005-config-driven-deployment`). |
+| `config/<environment>-<region>.tfvars` | One config file per deployment target (`docs/specs/infra/005-config-driven-deployment`). |
 | `deployment` | The single deployable root, shared by every target, with remote state. Deployed by `.github/workflows/terraform-deploy.yml`. |
 
 ## Deployment targets
@@ -39,7 +39,7 @@ The file name must match the `environment` and `region` inside the file, or the 
 
 Terraform can't create its own pipeline identity or state backend, so each environment is bootstrapped by hand, in this order:
 
-1. **Pipeline identity:** run `scripts/New-IdentityResourceGroup.ps1` (`docs/specs/003-identity-resource-group`). It creates `rg-fc-<env>-<region>-000`, which contains a managed identity federated to the `<env>` GitHub Environment and assigned Contributor on the subscription.
+1. **Pipeline identity:** run `scripts/New-IdentityResourceGroup.ps1` (`docs/specs/infra/003-identity-resource-group`). It creates `rg-fc-<env>-<region>-000`, which contains a managed identity federated to the `<env>` GitHub Environment and assigned Contributor on the subscription.
 2. **State backend:** run `scripts/New-TerraformStateBackend.ps1`. It creates `rg-fc-<env>-<region>-900`, which contains the storage account `stfc<env><region>900` and a `tfstate` container. It also assigns the identity from step 1 Storage Blob Data Contributor on that storage account.
 3. **GitHub Environment variables:** set these on the `<env>` environment. They are variables, not secrets, because none of them are credentials. Take the values from the JSON outputs of steps 1 and 2:
 

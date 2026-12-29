@@ -6,7 +6,7 @@
     identity, and GitHub OIDC federation used by GitHub Actions to deploy
     Terraform, for one environment.
 .DESCRIPTION
-    Manual, human-run script (see docs/specs/003-identity-resource-group).
+    Manual, human-run script (see docs/specs/infra/003-identity-resource-group).
     For the given environment it creates (or confirms) a dedicated identity
     resource group, a user-assigned managed identity in it, a federated
     identity credential trusting GitHub Actions OIDC tokens for this repo,

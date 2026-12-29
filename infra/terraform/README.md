@@ -7,7 +7,33 @@
 | `modules/naming` | CAF naming convention (`docs/specs/001-infrastructure-naming`). |
 | `modules/resource-group` | Resource group module, with `prevent_destroy` (`docs/specs/002-terraform-lifecycle-protection`). |
 | `examples/naming-check` | Provider-free root used by `.github/workflows/terraform.yml` to test the naming convention. |
-| `environments/<env>` | Deployable root per environment, with remote state. Deployed by `.github/workflows/terraform-deploy.yml` (`docs/specs/004-terraform`). |
+| `config/<environment>-<region>.tfvars` | One config file per deployment target (`docs/specs/005-config-driven-deployment`). |
+| `deployment` | The single deployable root, shared by every target, with remote state. Deployed by `.github/workflows/terraform-deploy.yml`. |
+
+## Deployment targets
+
+A target is one environment in one region. Each has a config file, `config/<environment>-<region>.tfvars`, and its own state, `<environment>-<region>.tfstate`, in that environment's state backend. For example, `config/dev-eastus2.tfvars`:
+
+```hcl
+environment = "dev"
+region      = "eastus2"
+instance    = "001"
+tags        = {}
+```
+
+| Setting | Required | Value |
+| --- | --- | --- |
+| `environment` | yes | `dev`, `test` or `prod` |
+| `region` | yes | Full Azure region name; a key of `region_abbreviations` in `modules/naming/locals.tf` |
+| `instance` | yes | 3-digit instance of the main resource group, e.g. `"001"` |
+| `tags` | no | Extra tags. `environment`, `region`, `workload` and `managed_by` are set by the root and are rejected here. |
+
+The file name must match the `environment` and `region` inside the file, or the pipeline fails before `terraform init`. These files are committed, so never put secrets in them.
+
+### Adding a target
+
+- **New region in an existing environment:** add the config file and open a PR. No other change is needed. Check the names locally with `pwsh scripts/Get-DeploymentTargets.ps1`.
+- **New environment:** bootstrap it first (next section), then add its config file. PRs plan every config file, so one for an environment that isn't bootstrapped makes every infrastructure PR fail.
 
 ## Bootstrapping an environment (one-time, manual)
 
@@ -28,21 +54,24 @@ Terraform can't create its own pipeline identity or state backend, so each envir
 
 ## Plan and apply
 
-- **Plan:** runs automatically on PRs that touch `infra/terraform/environments/**`, `infra/terraform/modules/**` or `infra/policy/**`. The plan appears in the job summary, and the plan JSON is checked against `infra/policy` with conftest. PR runs never apply.
-- **Apply:** go to *Actions → Terraform Deploy → Run workflow* and pick the environment. The run plans, runs the policy check, then applies that exact plan. `workflow_dispatch` only shows up once the workflow file is on `main`.
-- Re-running apply against an environment that's already deployed should report `No changes.`
+- **Plan:** runs automatically for every target on PRs that touch the root, config files, modules, `infra/policy/**` or the pipeline itself. Each plan appears in the job summary, and the plan JSON is checked against `infra/policy` with conftest. PR runs never apply.
+- **Apply:** go to *Actions → Terraform Deploy → Run workflow* and enter the target, e.g. `dev-eastus2`. Or run `gh workflow run terraform-deploy.yml -f target=dev-eastus2`. The run plans, runs the policy check, then applies that exact plan. `workflow_dispatch` only shows up once the workflow file is on `main`.
+- Re-running apply against a target that's already deployed should report `No changes.`
 
-To run a plan locally, sign in with `az login` and pass the same `-backend-config` values:
+To run a plan locally, sign in with `az login` and pass the same `-backend-config` values and config file:
 
 ```sh
-cd infra/terraform/environments/dev
-terraform init \
+cd infra/terraform/deployment
+terraform init -reconfigure \
   -backend-config="resource_group_name=<TFSTATE_RESOURCE_GROUP>" \
   -backend-config="storage_account_name=<TFSTATE_STORAGE_ACCOUNT>" \
   -backend-config="container_name=<TFSTATE_CONTAINER>" \
-  -backend-config="key=dev.tfstate"
-ARM_USE_OIDC=false ARM_SUBSCRIPTION_ID=<SubscriptionId> terraform plan
+  -backend-config="key=dev-eastus2.tfstate"
+ARM_USE_OIDC=false ARM_SUBSCRIPTION_ID=<SubscriptionId> \
+  terraform plan -var-file=../config/dev-eastus2.tfvars
 ```
+
+All targets share this folder, so rerun `init -reconfigure` with the new `key` whenever you switch targets. The `key` and the `-var-file` must name the same target.
 
 Your own account needs Storage Blob Data Reader (or Contributor) on the state storage account for this to work, because the backend uses Azure AD auth.
 

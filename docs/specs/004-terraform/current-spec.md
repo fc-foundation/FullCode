@@ -53,7 +53,7 @@ There is no pipeline that actually deploys Terraform-managed Azure infrastructur
 - **PR plan identity — resolved (accepted risk).** The federated subject is scoped to the `dev` GitHub Environment, and `dev` currently has no protection rules or deployment-branch policy. So PR plans run with the same subscription-scoped `Contributor` identity used for apply, and any branch can trigger the manual apply to `dev`. This is accepted for now because the org has a single member and there are no fork PRs. Follow-up: add a separate read-only federated credential (subject `repo:fc-foundation@312288273/FullCode@1358339302:pull_request`, `Reader` plus read-only state-blob access) for PR plans, and/or a deployment-branch policy on `dev`, once there is more than one contributor.
 - **Apply trigger — resolved.** Apply is manual only (`workflow_dispatch`), with plan and apply in the same run, so the applied plan is exactly the one that was reviewed in that run's log. Auto-apply on merge to `main` will be reconsidered once the pipeline is trusted.
 - **Credential wiring — resolved.** GitHub Environment **variables** on `dev`, not repo-level secrets (requirement 5). Client, tenant, and subscription IDs aren't sensitive, and environment scoping keeps `test`/`prod` values separate when those environments are added.
-- **Directory layout — resolved.** One root per environment under `infra/terraform/environments/<env>/`, not a single root switched by `.tfvars`.
+- **Directory layout — superseded by `005-config-driven-deployment`.** `005` replaces the per-environment roots with one shared root, `infra/terraform/deployment/`, and one `.tfvars` file per target. Original decision: One root per environment under `infra/terraform/environments/<env>/`, not a single root switched by `.tfvars`.
 - **PR plan scope — resolved.** Yes, `plan` runs on PRs, following the same trigger pattern as `fmt-validate`/`naming-check`, but in the new workflow (requirement 6).
 - **Operator permissions for bootstrap**: assuming the person running `New-TerraformStateBackend.ps1` has `Owner` or `User Access Administrator` on the subscription (needed for the role assignment), the same as for `003`'s script.
 - **Main resource group tags**: assuming a minimal set (`environment`, `workload`, `managed_by = "terraform"`). A formal tagging convention is out of scope.
@@ -88,7 +88,7 @@ There is no pipeline that actually deploys Terraform-managed Azure infrastructur
   - The only role assignment on the account is `Storage Blob Data Contributor` for the pipeline identity (client ID matches `id-fc-dev-eus2-000`).
   - The instance `900` name was available, so no fallback was needed.
 - **GitHub Environment variables set (R5).** The 6 `dev` Environment variables are set: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `TFSTATE_RESOURCE_GROUP=rg-fc-dev-eus2-900`, `TFSTATE_STORAGE_ACCOUNT=stfcdeveus2900` and `TFSTATE_CONTAINER=tfstate`.
-- **Pending (why Status is `in-progress`):**
+- **Pending (why Status is `in-progress`).** `dev` was never applied from `environments/dev`. These checks now run through the `005-config-driven-deployment` pipeline, with target `dev-eastus2`:
   1. A PR run shows the OIDC + remote-backend plan working.
   2. After merge to `main`, a `workflow_dispatch` apply creates the resource group, and a second dispatch shows `No changes.` (R9).
 - Tracked in [issue #4](https://github.com/fc-foundation/FullCode/issues/4) (FullCode Site Project, In progress).

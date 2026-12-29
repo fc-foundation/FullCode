@@ -63,6 +63,8 @@ nunit-*.xml
 crash.log
 crash.*.log
 *.tfvars
+# Deployment target configs are committed; they must not contain secrets.
+!infra/terraform/config/*.tfvars
 *.tfvars.json
 override.tf
 override.tf.json
@@ -79,3 +81,6 @@ plan.json
 
 # Local-only files never meant to be committed (secrets, PATs, etc.)
 .local/
+
+# macOS Finder metadata (matches in every directory)
+.DS_Store

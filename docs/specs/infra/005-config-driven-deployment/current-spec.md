@@ -1,6 +1,6 @@
 # Config-Driven Deployment
 
-Status: in-progress
+Status: done
 
 ## Problem
 
@@ -17,7 +17,7 @@ Operators need a deployment to be driven by a configuration file that names the 
 - A single shared Terraform root deploys any target when given its configuration file.
 - Each environment + region pair has its own Terraform state, so deployments to different regions don't share or lock each other's state.
 - The deploy pipeline plans and applies a target chosen by its configuration file.
-- The `dev` / `eastus2` target defined in `004-terraform` moves to the new layout and still produces `rg-fc-dev-eus2-001`. It has not been applied yet, so there is no state to migrate.
+- The `dev` / `eastus2` target defined in `004-terraform` moves to the new layout and still produces `rg-fc-dev-eus2-001`. It was already applied under `004`, so its resource group has to be tracked by the new state (requirement 8).
 
 ## Non-goals
 
@@ -46,7 +46,7 @@ Operators need a deployment to be driven by a configuration file that names the 
    - The `concurrency` group is per target (`terraform-deploy-<environment>-<region>`), replacing the per-environment group.
    - The plan summary heading names the target.
 7. **Adding a target is config-only.** Deploying an already-bootstrapped environment to a new region needs only a new config file. No changes to the root, the modules or the workflow logic.
-8. **Replacing the unapplied dev root.** `dev` was never applied under `004`, so there is no `dev.tfstate` to copy and no resource group to preserve. `environments/dev/` is removed, and the first apply of `dev-eastus2` runs through the new pipeline with an empty `dev-eastus2.tfstate`. Its plan must show only `rg-fc-dev-eus2-001` being created. The `004` pipeline must not be used to apply `dev` before this spec ships; if it is, the state has to be migrated to the new key first. `prevent_destroy` stays in place.
+8. **Replacing the dev root.** `environments/dev/` is removed. `dev` was applied under `004` on 2026-09-27, which created `rg-fc-dev-eus2-001` and recorded it in `dev.tfstate`. The resource group was imported into `dev-eastus2.tfstate` on 2026-12-30, so the first apply of `dev-eastus2` must show no creates or destroys, only an in-place update that adds the `region` tag. `dev.tfstate` is kept as a backup and must not be deployed from. `prevent_destroy` stays in place.
 9. **Guardrails kept.** Conftest naming policy runs on every target's plan before apply. There is still no destroy job. Rerunning an apply on an unchanged target gives `No changes.` (`004` R7–R9).
 10. **Static checks.** `terraform.yml`'s `fmt-validate` job covers `infra/terraform/deployment` (with `init -backend=false`), and `terraform fmt -check` covers `infra/terraform/config/`.
 11. **Documentation.** `infra/terraform/README.md` describes the config file format, how to add a target (new region in an existing environment, versus a new environment that first needs `003`/`004` bootstrap) and how to dispatch plan/apply for a target. `004-terraform`'s "Directory layout" decision is marked as superseded by this spec.
@@ -71,6 +71,8 @@ Operators need a deployment to be driven by a configuration file that names the 
   - `fmt -check`, `init -backend=false`, `validate` and `actionlint` 1.7.7 pass.
   - `terraform test` with a mocked `azurerm` provider plans only `rg-fc-dev-eus2-001` in `eastus2` with the expected tags. Changing only the region to `westus2` gives `rg-fc-dev-wus2-001`. A bad environment, region, instance or reserved tag fails with a clear message.
   - The resolver rejects unknown, malformed and mismatched targets, and missing or duplicate keys.
-- **Pending (why Status is `in-progress`):**
-  1. A PR run plans `dev-eastus2` through OIDC and the remote backend, shows 1 resource to add, and passes conftest.
-  2. After merge to `main`, dispatching `dev-eastus2` creates the resource group, and a second dispatch shows `No changes.`
+- **Verified in the pipeline (2026-12-29):** PR run [52587775381](https://github.com/fc-foundation/FullCode/actions/runs/52587775381) planned `dev-eastus2` through OIDC and the remote backend, and passed conftest.
+- **Applied locally (2026-12-30), not through the pipeline:**
+  - The first apply failed because `rg-fc-dev-eus2-001` already existed but wasn't in `dev-eastus2.tfstate`. It was imported with `terraform import` (R8).
+  - The operator then applied the plan (0 to add, 1 to change, 0 to destroy), which added the `region` tag. A new plan against the remote state shows `No changes.`
+- **Pipeline deployment verified (2026-12-30), so Status moves to `done`:** `workflow_dispatch` run [52782041514](https://github.com/fc-foundation/FullCode/actions/runs/52782041514) of `dev-eastus2` on `main` showed `No changes.`, passed conftest, and its apply finished with 0 added, 0 changed, 0 destroyed.

@@ -1,6 +1,6 @@
 # Terraform
 
-Status: in-progress
+Status: done
 
 ## Problem
 
@@ -88,10 +88,11 @@ There is no pipeline that actually deploys Terraform-managed Azure infrastructur
   - The only role assignment on the account is `Storage Blob Data Contributor` for the pipeline identity (client ID matches `id-fc-dev-eus2-000`).
   - The instance `900` name was available, so no fallback was needed.
 - **GitHub Environment variables set (R5).** The 6 `dev` Environment variables are set: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `TFSTATE_RESOURCE_GROUP=rg-fc-dev-eus2-900`, `TFSTATE_STORAGE_ACCOUNT=stfcdeveus2900` and `TFSTATE_CONTAINER=tfstate`.
-- **Pending (why Status is `in-progress`).** `dev` was never applied from `environments/dev`. These checks now run through the `005-config-driven-deployment` pipeline, with target `dev-eastus2`:
-  1. A PR run shows the OIDC + remote-backend plan working.
-  2. After merge to `main`, a `workflow_dispatch` apply creates the resource group, and a second dispatch shows `No changes.` (R9).
-- Tracked in [issue #4](https://github.com/fc-foundation/FullCode/issues/4) (FullCode Site Project, In progress).
+- **Verified in the pipeline (2026-09-27).**
+  - PR run [36288889778](https://github.com/fc-foundation/FullCode/actions/runs/36288889778) planned `dev` through OIDC and the remote backend.
+  - `workflow_dispatch` run [36289371912](https://github.com/fc-foundation/FullCode/actions/runs/36289371912) on `main` applied `environments/dev` and created `rg-fc-dev-eus2-001`, with its state in `dev.tfstate`. That state has since been replaced by `dev-eastus2.tfstate` (see `005` R8).
+- **Re-run check passed (R9, 2026-12-30), so Status moves to `done`.** `workflow_dispatch` run [52782041514](https://github.com/fc-foundation/FullCode/actions/runs/52782041514) on `main`, through the `005-config-driven-deployment` pipeline with target `dev-eastus2`, showed `No changes.` and its apply finished with 0 added, 0 changed, 0 destroyed.
+- Tracked in [issue #4](https://github.com/fc-foundation/FullCode/issues/4) (closed).
 - **First PR run failed on the OIDC subject; fixed on the Azure side.** The first `Terraform Deploy` run on PR #5 failed at `terraform init` with `AADSTS700213`. The repo has GitHub's `use_immutable_subject` enabled, so the token's subject is `repo:fc-foundation@312288273/FullCode@1358339302:environment:dev`, which the name-only federated credential from `003` never matched.
   - Fixed by updating the `dev` credential's subject to the immutable-ID form, and updating `scripts/New-IdentityResourceGroup.ps1` to build that form. It has new mandatory `-RepositoryOwnerId`/`-RepositoryId` parameters (see `003`'s Implementation notes).
   - No change was needed in this spec's workflow or Terraform code.

@@ -1,11 +1,13 @@
 name: Terraform Deploy
 
 # Plans (on PRs) and plans + applies (on manual dispatch) deployment targets.
-# A target is a config file, infra/terraform/config/<environment>-<region>.tfvars,
+# A target is a config file,
+# infra/terraform/config/<environment>[-<subscription_alias>]-<region>.tfvars,
 # deployed with the shared root infra/terraform/deployment. Authenticates to
 # Azure with the environment's federated managed identity
 # (docs/specs/infra/003-identity-resource-group) via GitHub OIDC — no client secret.
-# See docs/specs/infra/005-config-driven-deployment.
+# See docs/specs/infra/005-config-driven-deployment and
+# docs/specs/infra/006-multi-subscription-targets.
 #
 # Required GitHub Environment variables (Settings > Environments > <env>):
 #   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
@@ -79,12 +81,13 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.targets.outputs.targets) }}
-    # The federated credential's subject is "environment:<env>", so the job
-    # must run in that GitHub Environment for the OIDC token to be accepted.
-    environment: ${{ matrix.environment }}
+    # The GitHub Environment selects the subscription. The federated
+    # credential's subject is "environment:<github_environment>", so the job
+    # must run in it for the OIDC token to be accepted.
+    environment: ${{ matrix.github_environment }}
     # One plan/apply at a time per target's state.
     concurrency:
-      group: terraform-deploy-${{ matrix.environment }}-${{ matrix.region }}
+      group: terraform-deploy-${{ matrix.target }}
       cancel-in-progress: false
     env:
       TARGET: ${{ matrix.target }}

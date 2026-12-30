@@ -2,6 +2,8 @@
 
 Status: done
 
+> **Extended by `006-multi-subscription-targets`:** an environment can have more than one subscription, each with its own state backend and its own GitHub Environment variables.
+
 ## Problem
 
 There is no pipeline that actually deploys Terraform-managed Azure infrastructure. Today `.github/workflows/terraform.yml` only validates formatting and the naming convention against a provider-free example root (`infra/terraform/examples/naming-check`) — it never authenticates to Azure or applies anything real. Meanwhile `infra/terraform/modules/resource-group` (the module for the very first real resource this repo will deploy) and `scripts/New-IdentityResourceGroup.ps1` (which bootstraps a federated, secret-less Azure identity for CI to use — `003-identity-resource-group`, already run successfully against `dev`) exist but aren't wired together: nothing yet uses that identity to run `terraform plan`/`apply` against a live subscription, and there is no remote state backend for such a pipeline to use.

@@ -6,11 +6,12 @@ module "main_resource_group" {
   environment = var.environment
   region      = var.region
   instance    = var.instance
+  workload    = var.workload
 
   tags = merge(var.tags, {
     environment = var.environment
     region      = var.region
-    workload    = "fc"
+    workload    = var.workload
     managed_by  = "terraform"
   })
 }

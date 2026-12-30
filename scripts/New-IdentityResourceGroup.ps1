@@ -18,6 +18,11 @@
     Workload/application token used in resource names (e.g. "fc"). Required.
 .PARAMETER Environment
     Target environment: dev, test, or prod. Required.
+.PARAMETER GithubEnvironment
+    GitHub Environment the federated credential trusts. The same as
+    -Environment for the environment's default subscription, or
+    "<Environment>-<alias>" (e.g. "dev-zephyr") for another subscription. See
+    docs/specs/infra/006-multi-subscription-targets. Required.
 .PARAMETER SubscriptionId
     Azure subscription to provision into. Required.
 .PARAMETER Location
@@ -32,7 +37,7 @@
     already keeps the two names distinct. Required.
 .PARAMETER GithubFederationName
     Base name for the GitHub OIDC federated identity credential; the actual
-    credential is named "<GithubFederationName>-<Environment>". Required.
+    credential is named "<GithubFederationName>-<GithubEnvironment>". Required.
 .PARAMETER Repository
     GitHub "owner/repo" the federated credential trusts. Required.
 .PARAMETER RepositoryOwnerId
@@ -55,6 +60,10 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('dev', 'test', 'prod')]
     [string]$Environment,
+
+    [Parameter(Mandatory = $true)]
+    [ValidatePattern('^[a-z0-9]+(-[a-z0-9]+)?$')]
+    [string]$GithubEnvironment,
 
     [Parameter(Mandatory = $true)]
     [string]$SubscriptionId,
@@ -89,6 +98,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+if ($GithubEnvironment -cne $Environment -and -not $GithubEnvironment.StartsWith("$Environment-", [StringComparison]::Ordinal)) {
+    throw "GithubEnvironment '$GithubEnvironment' must be '$Environment' or start with '$Environment-'."
+}
+
 # Naming: a small manual replica of infra/terraform/modules/naming/locals.tf's
 # CAF pattern (that module can't be called from a standalone PowerShell
 # script). Keep the workload token, region abbreviations, and resource-type
@@ -122,7 +135,7 @@ function Get-RegionAbbreviation {
 $regionAbbr = Get-RegionAbbreviation -Location $Location
 $rgName = "rg-$Workload-$Environment-$regionAbbr-$ResourceGroupInstance"
 $identityName = "id-$Workload-$Environment-$regionAbbr-$IdentityInstance"
-$federatedCredentialName = "$GithubFederationName-$Environment"
+$federatedCredentialName = "$GithubFederationName-$GithubEnvironment"
 $issuer = "https://token.actions.githubusercontent.com"
 $audience = "api://AzureADTokenExchange"
 # The repo's OIDC setting has use_immutable_subject enabled, so GitHub
@@ -130,7 +143,7 @@ $audience = "api://AzureADTokenExchange"
 # than the name-only "repo:<owner>/<repo>:..." form. The IDs make the trust
 # immune to the repo or org being renamed or its name re-registered.
 $repositoryOwner, $repositoryName = $Repository.Split('/', 2)
-$subject = "repo:${repositoryOwner}@${RepositoryOwnerId}/${repositoryName}@${RepositoryId}:environment:${Environment}"
+$subject = "repo:${repositoryOwner}@${RepositoryOwnerId}/${repositoryName}@${RepositoryId}:environment:${GithubEnvironment}"
 
 $context = Get-AzContext
 if (-not $context) {
@@ -144,6 +157,7 @@ $SubscriptionId = $context.Subscription.Id
 $tenantId = $context.Tenant.Id
 
 Write-Host "Environment       : $Environment"
+Write-Host "GitHub Environment: $GithubEnvironment"
 Write-Host "Subscription      : $SubscriptionId"
 Write-Host "Resource group    : $rgName"
 Write-Host "Managed identity  : $identityName"
@@ -236,15 +250,16 @@ else {
 }
 
 # GitHub-side follow-up this script does not perform (see spec non-goals):
-# the "environment:<environment>" subject above only matches pipeline runs
-# once a GitHub Environment named '$Environment' exists in this repo's
+# the "environment:<name>" subject above only matches pipeline runs
+# once a GitHub Environment named '$GithubEnvironment' exists in this repo's
 # Settings > Environments. Create it there before relying on this identity.
 Write-Host ""
-Write-Host "NOTE: create a GitHub Environment named '$Environment' in $Repository's Settings" -ForegroundColor Yellow
+Write-Host "NOTE: create a GitHub Environment named '$GithubEnvironment' in $Repository's Settings" -ForegroundColor Yellow
 Write-Host "      (Settings > Environments) for the federated subject above to match." -ForegroundColor Yellow
 
 $result = [pscustomobject]@{
     Environment       = $Environment
+    GithubEnvironment = $GithubEnvironment
     ResourceGroupName = $rgName
     IdentityName      = $identityName
     ClientId          = $identity.ClientId

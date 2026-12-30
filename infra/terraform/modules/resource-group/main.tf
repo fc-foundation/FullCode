@@ -5,6 +5,7 @@ module "naming" {
   environment   = var.environment
   region        = var.region
   instance      = var.instance
+  workload      = var.workload
 }
 
 resource "azurerm_resource_group" "this" {

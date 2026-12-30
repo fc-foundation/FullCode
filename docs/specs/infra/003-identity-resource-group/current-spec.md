@@ -2,6 +2,8 @@
 
 Status: done
 
+> **Extended by `006-multi-subscription-targets`:** the federated credential trusts a GitHub Environment given by `-GithubEnvironment`, which is `<environment>` for the default subscription or `<environment>-<alias>` for another one.
+
 ## Problem
 
 GitHub Actions pipelines need to authenticate to Azure to run Terraform (plan today, apply eventually), but there is currently no Azure identity or trust relationship for this repo's CI to use. Without OIDC federation, the pipeline would need a long-lived client secret stored in GitHub, which carries ongoing rotation burden and a larger blast radius if leaked.

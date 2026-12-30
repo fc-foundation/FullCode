@@ -1,6 +1,6 @@
 # Multi-Subscription Deployment Targets
 
-Status: in-progress
+Status: done
 
 ## Problem
 
@@ -75,6 +75,7 @@ None are open. Resolved on 2026-12-30:
   - A plan of `dev-eastus2` against its real state shows `No changes.` (R9).
   - A plan with the new target's settings and local state shows only `rg-zw-dev-eus2-001` to add, and passes conftest.
   - Bad aliases, workloads, file names and target names are rejected.
-- **Pending (why Status is `in-progress`):**
-  1. The PR plans show 1 to add for `dev-zephyr-eastus2` and `No changes.` for `dev-eastus2`.
-  2. After merge to `main`, dispatching `dev-zephyr-eastus2` creates the resource group, and a second dispatch shows `No changes.`
+- **Verified in the pipeline (2026-12-30), so Status moves to `done`:**
+  - PR run [52842181331](https://github.com/fc-foundation/FullCode/actions/runs/52842181331) showed 1 to add for `dev-zephyr-eastus2` and `No changes.` for `dev-eastus2` (R8, R9). The first plan in the new subscription took about 3.5 minutes, because the `azurerm` provider registered its resource providers there.
+  - `workflow_dispatch` run [52843836983](https://github.com/fc-foundation/FullCode/actions/runs/52843836983) on `main` created `rg-zw-dev-eus2-001` in `ZephyrWebbedDevelopment`.
+  - A second dispatch, run [52844098452](https://github.com/fc-foundation/FullCode/actions/runs/52844098452), showed `No changes.` (R8).

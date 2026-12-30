@@ -7,12 +7,19 @@
 | `modules/naming` | CAF naming convention (`docs/specs/infra/001-infrastructure-naming`). |
 | `modules/resource-group` | Resource group module, with `prevent_destroy` (`docs/specs/infra/002-terraform-lifecycle-protection`). |
 | `examples/naming-check` | Provider-free root used by `.github/workflows/terraform.yml` to test the naming convention. |
-| `config/<environment>-<region>.tfvars` | One config file per deployment target (`docs/specs/infra/005-config-driven-deployment`). |
+| `config/<target>.tfvars` | One config file per deployment target (`docs/specs/infra/005-config-driven-deployment`, `docs/specs/infra/006-multi-subscription-targets`). |
 | `deployment` | The single deployable root, shared by every target, with remote state. Deployed by `.github/workflows/terraform-deploy.yml`. |
 
 ## Deployment targets
 
-A target is one environment in one region. Each has a config file, `config/<environment>-<region>.tfvars`, and its own state, `<environment>-<region>.tfstate`, in that environment's state backend. For example, `config/dev-eastus2.tfvars`:
+A target is one environment in one region of one subscription. Its name depends on whether it uses the environment's default subscription:
+
+| Subscription | Target name | GitHub Environment |
+| --- | --- | --- |
+| Default for the environment | `<environment>-<region>`, e.g. `dev-eastus2` | `<environment>`, e.g. `dev` |
+| Any other | `<environment>-<alias>-<region>`, e.g. `dev-zephyr-eastus2` | `<environment>-<alias>`, e.g. `dev-zephyr` |
+
+The GitHub Environment holds the subscription, identity and state backend that the target uses. Each target has a config file, `config/<target>.tfvars`, and its own state, `<target>.tfstate`, in that state backend. For example, `config/dev-eastus2.tfvars`:
 
 ```hcl
 environment = "dev"
@@ -26,22 +33,25 @@ tags        = {}
 | `environment` | yes | `dev`, `test` or `prod` |
 | `region` | yes | Full Azure region name; a key of `region_abbreviations` in `modules/naming/locals.tf` |
 | `instance` | yes | 3-digit instance of the main resource group, e.g. `"001"` |
+| `workload` | no | Workload token in resource names and the `workload` tag: `fc` (FullCode, the default) or `zw` (ZephyrWebbed). |
+| `subscription_alias` | no | Lowercase alphanumeric name for a subscription other than the default, e.g. `"zephyr"`. Not used in resource names or tags. |
 | `tags` | no | Extra tags. `environment`, `region`, `workload` and `managed_by` are set by the root and are rejected here. |
 
-The file name must match the `environment` and `region` inside the file, or the pipeline fails before `terraform init`. These files are committed, so never put secrets in them.
+The file name must match the `environment`, `region` and `subscription_alias` inside the file, or the pipeline fails before `terraform init`. These files are committed, so never put secrets in them.
 
 ### Adding a target
 
-- **New region in an existing environment:** add the config file and open a PR. No other change is needed. Check the names locally with `pwsh scripts/Get-DeploymentTargets.ps1`.
+- **New region in a subscription that's already set up:** add the config file and open a PR. No other change is needed. Check the names locally with `pwsh scripts/Get-DeploymentTargets.ps1`.
+- **Another subscription for an existing environment:** choose an alias, bootstrap the subscription as `<environment>-<alias>` (next section), then add a config file that sets `subscription_alias`, and `workload` if it isn't `fc`. Resource names include the workload but not the alias, so two subscriptions with the same workload can contain the same names.
 - **New environment:** bootstrap it first (next section), then add its config file. PRs plan every config file, so one for an environment that isn't bootstrapped makes every infrastructure PR fail.
 
 ## Bootstrapping an environment (one-time, manual)
 
-Terraform can't create its own pipeline identity or state backend, so each environment is bootstrapped by hand, in this order:
+Terraform can't create its own pipeline identity or state backend, so each environment, and each extra subscription, is bootstrapped by hand. For an extra subscription, sign in to that subscription's tenant, and use `<env>-<alias>` wherever `<github-env>` appears below; otherwise `<github-env>` is `<env>`. In this order:
 
-1. **Pipeline identity:** run `scripts/New-IdentityResourceGroup.ps1` (`docs/specs/infra/003-identity-resource-group`). It creates `rg-fc-<env>-<region>-000`, which contains a managed identity federated to the `<env>` GitHub Environment and assigned Contributor on the subscription.
-2. **State backend:** run `scripts/New-TerraformStateBackend.ps1`. It creates `rg-fc-<env>-<region>-900`, which contains the storage account `stfc<env><region>900` and a `tfstate` container. It also assigns the identity from step 1 Storage Blob Data Contributor on that storage account.
-3. **GitHub Environment variables:** set these on the `<env>` environment. They are variables, not secrets, because none of them are credentials. Take the values from the JSON outputs of steps 1 and 2:
+1. **Pipeline identity:** run `scripts/New-IdentityResourceGroup.ps1` (`docs/specs/infra/003-identity-resource-group`). It creates `rg-<workload>-<env>-<region>-000`, which contains a managed identity federated to the `<github-env>` GitHub Environment (`-GithubEnvironment`) and assigned Contributor on the subscription.
+2. **State backend:** make sure the `Microsoft.Storage` resource provider is registered in the subscription (`Register-AzResourceProvider -ProviderNamespace Microsoft.Storage`), then run `scripts/New-TerraformStateBackend.ps1`. It creates `rg-<workload>-<env>-<region>-900`, which contains the storage account `st<workload><env><region>900` and a `tfstate` container. It also assigns the identity from step 1 Storage Blob Data Contributor on that storage account. Storage account names are unique across Azure, so an extra subscription with the same workload needs a different `-StorageAccountInstance`, e.g. `901`.
+3. **GitHub Environment variables:** create the `<github-env>` environment if it doesn't exist, and set these on it. They are variables, not secrets, because none of them are credentials. Take the values from the JSON outputs of steps 1 and 2:
 
    ```sh
    gh variable set AZURE_CLIENT_ID         --env dev --body <ClientId>

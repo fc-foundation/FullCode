@@ -1,5 +1,6 @@
-# Values come from ../config/<environment>-<region>.tfvars. environment, region,
-# and instance are validated by modules/naming, which owns the allowed values.
+# Values come from ../config/<environment>[-<subscription_alias>]-<region>.tfvars. environment, region,
+# instance and workload are validated by modules/naming, which owns the allowed
+# values.
 
 variable "environment" {
   description = "Deployment environment: dev, test, or prod."
@@ -14,6 +15,26 @@ variable "region" {
 variable "instance" {
   description = "Zero-padded 3-digit instance number of the main resource group, e.g. \"001\"."
   type        = string
+}
+
+variable "workload" {
+  description = "Workload token used in resource names and the workload tag: \"fc\" (FullCode) or \"zw\" (ZephyrWebbed)."
+  type        = string
+  default     = "fc"
+}
+
+# Not used by any resource: it's part of the target's name, which selects the
+# GitHub Environment (and so the subscription) and the state key. Declared here
+# so that config files can set it. See docs/specs/infra/006-multi-subscription-targets.
+variable "subscription_alias" {
+  description = "Short name of the target's subscription, e.g. \"zephyr\". Omit for the environment's default subscription."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.subscription_alias == null || can(regex("^[a-z0-9]+$", var.subscription_alias))
+    error_message = "subscription_alias must be lowercase alphanumeric, e.g. \"zephyr\"."
+  }
 }
 
 variable "tags" {

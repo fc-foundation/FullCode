@@ -2,6 +2,8 @@
 
 Status: done
 
+> **Extended by `006-multi-subscription-targets`:** a target in a subscription other than the environment's default is named `<environment>-<alias>-<region>`, and a config file can set `workload`, which was fixed at `fc`. This changes requirements 1, 2, 4, 5 and 6, and the non-goal of one identity and state backend per environment.
+
 ## Problem
 
 `004-terraform` deploys infrastructure from one Terraform root per environment (`infra/terraform/environments/<env>/`). Environment, region and instance are hardcoded as `locals` in that root's `main.tf` (`dev` / `eastus2` / `001`). There are two problems with this:

@@ -2,6 +2,8 @@
 
 Status: done
 
+> **Extended by `006-multi-subscription-targets`:** adds the workload token `zw` (ZephyrWebbed) alongside `fc`. This changes requirement 3.
+
 ## Problem
 
 Terraform specs in this repo will provision Azure resources (starting with the network foundation), but there is no defined naming convention and no automated way to enforce one. Without enforcement, resource names will drift, become inconsistent across environments, and make resources harder to identify, filter, and manage as the footprint grows.

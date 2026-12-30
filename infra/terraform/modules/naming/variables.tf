@@ -29,12 +29,12 @@ variable "instance" {
 }
 
 variable "workload" {
-  description = "Workload/application token. Defaults to \"fc\" (FullCode); override only for cross-workload shared resources."
+  description = "Workload/application token: \"fc\" (FullCode, the default) or \"zw\" (ZephyrWebbed). Keep the allowed values in sync with infra/policy/naming.rego."
   type        = string
   default     = "fc"
 
   validation {
-    condition     = can(regex("^[a-z0-9]+$", var.workload))
-    error_message = "workload must be lowercase alphanumeric."
+    condition     = contains(["fc", "zw"], var.workload)
+    error_message = "workload must be one of: fc, zw."
   }
 }

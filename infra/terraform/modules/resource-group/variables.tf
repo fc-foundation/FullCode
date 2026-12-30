@@ -14,6 +14,12 @@ variable "instance" {
   default     = "001"
 }
 
+variable "workload" {
+  description = "Workload token used in the name, e.g. \"fc\". Validated by modules/naming."
+  type        = string
+  default     = "fc"
+}
+
 variable "tags" {
   description = "Tags to apply to the resource group."
   type        = map(string)

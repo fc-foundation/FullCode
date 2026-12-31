@@ -2,7 +2,7 @@
 
 Status: done
 
-> **Extended by `006-multi-subscription-targets`:** a target in a subscription other than the environment's default is named `<environment>-<alias>-<region>`, and a config file can set `workload`, which was fixed at `fc`. This changes requirements 1, 2, 4, 5 and 6, and the non-goal of one identity and state backend per environment.
+> **Extended by `006-multi-subscription-targets`:** a target in a subscription other than the environment's default is named `<environment>-<alias>-<region>`, and a config file can set `workload`, which was fixed at `fc` and still defaults to it. This changes requirements 1, 2, 4, 5 and 6, and the non-goal of one identity and state backend per environment.
 
 ## Problem
 

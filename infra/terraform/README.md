@@ -88,8 +88,7 @@ Terraform can't create its own pipeline identity or state backend, so each envir
 
 1. **Pipeline identity:** run `scripts/New-IdentityResourceGroup.ps1` (`docs/specs/infra/003-identity-resource-group`). It creates `rg-<workload>-<env>-<region>-000`, which contains a managed identity federated to the `<github-env>` GitHub Environment (`-GithubEnvironment`) and assigned Contributor on the subscription.
 2. **State backend:** make sure the `Microsoft.Storage` resource provider is registered in the subscription (`Register-AzResourceProvider -ProviderNamespace Microsoft.Storage`), then run `scripts/New-TerraformStateBackend.ps1`. It creates `rg-<workload>-<env>-<region>-900`, which contains the storage account `st<workload><env><region>900` and a `tfstate` container. It also assigns the identity from step 1 Storage Blob Data Contributor on that storage account. Storage account names are unique across Azure, so an extra subscription with the same workload needs a different `-StorageAccountInstance`, e.g. `901`.
-3. **Resource provider for networks:** if the target will set `virtual_network`, register `Microsoft.App`, which two of the subnets are delegated to. Terraform doesn't register it: `Register-AzResourceProvider -ProviderNamespace Microsoft.App`.
-4. **GitHub Environment variables:** create the `<github-env>` environment if it doesn't exist, and set these on it. They are variables, not secrets, because none of them are credentials. Take the values from the JSON outputs of steps 1 and 2:
+3. **GitHub Environment variables:** create the `<github-env>` environment if it doesn't exist, and set these on it. They are variables, not secrets, because none of them are credentials. Take the values from the JSON outputs of steps 1 and 2:
 
    ```sh
    gh variable set AZURE_CLIENT_ID         --env dev --body <ClientId>
@@ -99,6 +98,25 @@ Terraform can't create its own pipeline identity or state backend, so each envir
    gh variable set TFSTATE_STORAGE_ACCOUNT --env dev --body <StorageAccountName>
    gh variable set TFSTATE_CONTAINER       --env dev --body <ContainerName>
    ```
+
+## Azure provider
+
+### Service registration
+
+An Azure service (resource provider) must be registered in a subscription before it can be used. Terraform registers the ones listed in `resource_providers_to_register` in `deployment/providers.tf`, in every target's subscription, and no others. When you add a resource from a new service, add the service to that list, e.g. `Microsoft.KeyVault`. Registration happens when Terraform plans, not only when it applies.
+
+`Microsoft.Storage` isn't on the list: it's registered by hand during bootstrapping, because the state storage account is needed before Terraform can run.
+
+### Updating the provider
+
+The `azurerm` version is locked in `.terraform.lock.hcl` in `deployment`, `modules/resource-group` and `modules/virtual-network`. Keep all three on the same version. To update to the latest 5.x, run this in each folder and commit the lock files:
+
+```sh
+terraform init -backend=false -upgrade
+terraform providers lock -platform=linux_amd64 -platform=windows_amd64 -platform=darwin_amd64 -platform=darwin_arm64
+```
+
+A new module that uses `azurerm` needs its own lock file, created the same way. The PR's plans should show `No changes.` for every target.
 
 ## Plan and apply
 

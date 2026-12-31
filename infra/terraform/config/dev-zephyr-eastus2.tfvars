@@ -4,6 +4,6 @@
 environment        = "dev"
 subscription_alias = "zephyr"
 region             = "eastus2"
-workload           = "zw"
+workload           = "fc"
 instance           = "001"
 tags               = {}

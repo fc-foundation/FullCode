@@ -2,7 +2,7 @@
 
 Status: done
 
-> **Extended by `006-multi-subscription-targets`:** adds the workload token `zw` (ZephyrWebbed) alongside `fc`. This changes requirement 3.
+> **Extended by `006-multi-subscription-targets`:** each deployment target can set its workload token. `fc` is the default and is used by every current target; `zw` (ZephyrWebbed) is also allowed. This changes requirement 3.
 
 ## Problem
 

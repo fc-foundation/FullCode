@@ -29,6 +29,7 @@ jobs:
         module:
           - infra/terraform/modules/naming
           - infra/terraform/modules/resource-group
+          - infra/terraform/modules/virtual-network
           - infra/terraform/examples/naming-check
           - infra/terraform/deployment
     steps:

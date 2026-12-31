@@ -37,6 +37,18 @@ variable "subscription_alias" {
   }
 }
 
+# The ranges are validated by modules/virtual-network.
+variable "virtual_network" {
+  description = "Address ranges (CIDR) of the target's virtual network and its subnets. Omit for no network."
+  type = object({
+    address_space            = string
+    container_apps_subnet    = string
+    functions_subnet         = string
+    private_endpoints_subnet = string
+  })
+  default = null
+}
+
 variable "tags" {
   description = "Extra tags for this target, added to the ones the root always sets."
   type        = map(string)

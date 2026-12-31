@@ -80,7 +80,7 @@ variable "private_endpoints_subnet" {
 }
 
 variable "tags" {
-  description = "Tags to apply to the virtual network and NSGs. NSGs also get a purpose tag."
+  description = "Tags to apply to the virtual network and NSGs. NSGs also get a Purpose tag."
   type        = map(string)
   default     = {}
 }

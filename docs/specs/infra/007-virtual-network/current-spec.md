@@ -43,7 +43,7 @@ The FullCode website will run on Azure Container Apps, with Python Azure Functio
 
    Container Apps and Functions use the same delegation, but Azure doesn't allow them to share a subnet, or to share one with private endpoints.
 3. **Reserved ranges.** In each network, `10.x.1.0/24` (Application Gateway) and `10.x.4.0/24` (Azure Firewall) stay unused. They match the positions in the target architecture. The module's documentation lists them.
-4. **Network security groups.** Each subnet has its own NSG, `nsg-fc-dev-eus2-001` to `-003`, matching the subnet's number, with a `purpose` tag saying what the subnet is for. They have only Azure's default rules for now, which block inbound traffic from the internet.
+4. **Network security groups.** Each subnet has its own NSG, `nsg-fc-dev-eus2-001` to `-003`, matching the subnet's number. Azure doesn't support tags on subnets, so each NSG has a `Purpose` tag saying what its subnet is for: `ContainerApps` (`-001`), `Functions` (`-002`) or `PrivateEndpoints` (`-003`). The values have no spaces. The NSGs have only Azure's default rules for now, which block inbound traffic from the internet.
 5. **Private endpoint subnet.** NSG rules apply to private endpoints in it (private endpoint network policies are on), and it has no default outbound internet access.
 6. **Module.** The resources are in a new module, `infra/terraform/modules/virtual-network`. All names come from `modules/naming`, and all resources that support tags get the same tags as the main resource group.
 7. **Switched on per target.** The shared root gets an optional `virtual_network` setting that holds the address space and the three subnet ranges. A config file that leaves it out gets no network. `dev-zephyr-eastus2` and `dev-eastus2` both set it.
@@ -58,7 +58,7 @@ The FullCode website will run on Azure Container Apps, with Python Azure Functio
 
 - **Targets.** Both Development targets get a network. The networks are free, but later resources aren't, so each later spec decides which targets it deploys to.
 - **Address space.** The networks may be connected to others later, so they don't use the diagram's `10.0.0.0/16`.
-- **Subnet names.** Numbered, as `infra/001-infrastructure-naming` requires. The NSG `purpose` tag says what each is for, because subnets can't have tags.
+- **Subnet names.** Numbered, as `infra/001-infrastructure-naming` requires. The NSG's `Purpose` tag says what each is for, because Azure doesn't support tags on subnets.
 - **Functions plan.** Flex Consumption. Moving to Premium (EP1) later would need the delegation `Microsoft.Web/serverFarms` instead.
 - **Differences from the diagram.** The diagram uses AKS, `10.0.0.0/16` and a `Microsoft.Web/serverFarms` delegation for Functions. This spec takes precedence, and the diagram is updated separately.
 

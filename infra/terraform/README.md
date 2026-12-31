@@ -78,7 +78,7 @@ Every network has the same layout, where `x` is the target's second number:
 | `10.x.4.0/24` | Reserved | Azure Firewall |
 | `10.x.16.0/23` | `snet-…-001` | Container Apps environment |
 
-Each subnet's NSG has the same number and a `purpose` tag. The NSGs have only Azure's default rules, which block inbound internet traffic. The network and subnet IDs are root outputs, and are null for a target without a network.
+Each subnet's NSG has the same number and a `Purpose` tag (`ContainerApps`, `Functions` or `PrivateEndpoints`), because Azure doesn't support tags on subnets. The NSGs have only Azure's default rules, which block inbound internet traffic. The network and subnet IDs are root outputs, and are null for a target without a network.
 
 Choose the ranges carefully: the network, subnets and NSGs have `prevent_destroy`, and a subnet's range can't be changed while something is using it.
 

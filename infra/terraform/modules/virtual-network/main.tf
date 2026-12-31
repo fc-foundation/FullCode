@@ -17,19 +17,19 @@ locals {
   subnets = {
     container_apps = {
       instance   = "001"
-      purpose    = "container-apps"
+      purpose    = "ContainerApps"
       cidr       = var.container_apps_subnet
       delegation = "Microsoft.App/environments"
     }
     functions = {
       instance   = "002"
-      purpose    = "functions"
+      purpose    = "Functions"
       cidr       = var.functions_subnet
       delegation = "Microsoft.App/environments"
     }
     private_endpoints = {
       instance   = "003"
-      purpose    = "private-endpoints"
+      purpose    = "PrivateEndpoints"
       cidr       = var.private_endpoints_subnet
       delegation = null
     }
@@ -120,8 +120,8 @@ resource "azurerm_network_security_group" "this" {
   location            = var.region
   resource_group_name = var.resource_group_name
 
-  # Subnets can't have tags, so the NSG says what its subnet is for.
-  tags = merge(var.tags, { purpose = each.value.purpose })
+  # Azure doesn't support tags on subnets, so the NSG says what its subnet is for.
+  tags = merge(var.tags, { Purpose = each.value.purpose })
 
   lifecycle {
     prevent_destroy = true

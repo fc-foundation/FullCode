@@ -1,6 +1,6 @@
 # Virtual Network
 
-Status: in-progress
+Status: done
 
 ## Problem
 
@@ -51,7 +51,7 @@ The FullCode website will run on Azure Container Apps, with Python Azure Functio
 9. **Protection.** The network, subnets, NSGs and NSG associations have `prevent_destroy`, as `infra/002-terraform-lifecycle-protection` requires.
 10. **Outputs.** The root outputs the network ID and the three subnet IDs, named by purpose, for later specs to use. They are null when a target has no network.
 11. **Resource provider.** `Microsoft.App` is registered in both subscriptions before the network is deployed, because two subnets are delegated to it. It was already registered in ZephyrWebbedDevelopment, and was registered in FullCode as part of this work.
-12. **Result.** The PR plan for each target shows 10 resources to add (1 network, 3 subnets, 3 NSGs, 3 associations), nothing to change or destroy, and passes the naming policy. After deployment, a second run of each target shows `No changes.`
+12. **Result.** The PR plan for each target shows 10 resources to add (1 network, 3 subnets, 3 NSGs, 3 associations), nothing to change or destroy, and passes the naming policy. After deployment, a second run of each target shows `No changes.` Confirmed on 2026-12-31: `dev-eastus2` ([deployment](https://github.com/fc-foundation/FullCode/actions/runs/53000168756), [second run](https://github.com/fc-foundation/FullCode/actions/runs/53000447267)) and `dev-zephyr-eastus2` ([deployment](https://github.com/fc-foundation/FullCode/actions/runs/53000172881), [second run](https://github.com/fc-foundation/FullCode/actions/runs/53000451298)).
 13. **Documentation.** `infra/terraform/README.md` covers the module, the `virtual_network` setting and the address plan.
 
 ## Decisions

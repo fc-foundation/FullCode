@@ -1,6 +1,6 @@
 # Multi-Subscription Deployment Targets
 
-Status: in-progress
+Status: done
 
 ## Problem
 
@@ -86,4 +86,8 @@ None are open. Resolved on 2026-12-30, with the workload, naming and storage ans
   - PR run [52842181331](https://github.com/fc-foundation/FullCode/actions/runs/52842181331) showed 1 to add for `dev-zephyr-eastus2` and `No changes.` for `dev-eastus2` (R8, R9). The first plan in the new subscription took about 3.5 minutes, because the `azurerm` provider registered its resource providers there.
   - `workflow_dispatch` run [52843836983](https://github.com/fc-foundation/FullCode/actions/runs/52843836983) on `main` created `rg-zw-dev-eus2-001` in `ZephyrWebbedDevelopment`.
   - A second dispatch, run [52844098452](https://github.com/fc-foundation/FullCode/actions/runs/52844098452), showed `No changes.` (R8).
-- **Pending (why Status is `in-progress`):** requirement 12, the switch from `zw` to `fc`.
+- **Switched from `zw` to `fc` (R12, 2026-12-31), so Status moves to `done`:**
+  - The new identity `id-fc-dev-eus2-000` and state storage `stfcdeveus2901` were bootstrapped, and the `dev-zephyr` GitHub Environment was pointed at them.
+  - PR run [52973880958](https://github.com/fc-foundation/FullCode/actions/runs/52973880958) showed 1 to add for `dev-zephyr-eastus2` and `No changes.` for `dev-eastus2` (R8, R9).
+  - `workflow_dispatch` run [52976850597](https://github.com/fc-foundation/FullCode/actions/runs/52976850597) created `rg-fc-dev-eus2-001`, and run [52977053482](https://github.com/fc-foundation/FullCode/actions/runs/52977053482) showed `No changes.` (R8).
+  - The old identity's role assignments and `rg-zw-dev-eus2-000`, `-001` and `-900` were deleted. Run [52978913669](https://github.com/fc-foundation/FullCode/actions/runs/52978913669) afterwards still showed `No changes.`
